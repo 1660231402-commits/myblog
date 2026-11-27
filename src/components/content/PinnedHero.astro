@@ -1,0 +1,52 @@
+---
+import type { ContentItem } from '@/lib/content';
+import { formatDate } from '@/lib/format';
+import Rating from '@/components/ui/Rating.astro';
+import StatusBadge from '@/components/ui/StatusBadge.astro';
+
+/** 首屏置顶主位：全站只有一个（规则见 CLAUDE.md 7.3） */
+interface Props {
+  item: ContentItem;
+}
+const { item } = Astro.props;
+---
+
+<a href={item.href} class="card-link block border-b border-paper-line py-9 md:py-14">
+  <div class="flex items-center gap-3">
+    <span class="rounded-sm bg-ink px-2 py-[2px] text-[10px] font-medium leading-4 tracking-wide text-paper">
+      置顶
+    </span>
+    <span class="eyebrow">{item.kind === 'book' ? '读书笔记' : item.subtitle}</span>
+  </div>
+
+  <h2 class="title-xl mt-4 max-w-[860px]">{item.title}</h2>
+
+  <p class="meta mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span>{item.subtitle}</span>
+    <span class="text-paper-line">·</span>
+    <span>{formatDate(item.publishedAt)}</span>
+    {item.rating !== undefined && (
+      <>
+        <span class="text-paper-line">·</span>
+        <Rating value={item.rating} />
+      </>
+    )}
+    {item.kind === 'book' && item.status && (
+      <>
+        <span class="text-paper-line">·</span>
+        <StatusBadge status={item.status} progress={item.progress} />
+      </>
+    )}
+  </p>
+
+  <p class="mt-5 line-clamp-3 max-w-[640px] text-[15px] leading-[1.8] text-ink-soft md:text-base">
+    {item.excerpt}
+  </p>
+
+  <span class="mt-7 inline-flex items-center gap-2 text-sm font-medium">
+    读这篇
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </span>
+</a>

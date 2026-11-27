@@ -1,0 +1,27 @@
+---
+import { STATUS_LABEL, type BookStatus } from '@/lib/content';
+
+/** 阅读状态小标签；进度仅在「在读」时显示（规则见 CLAUDE.md 7.9） */
+interface Props {
+  status: BookStatus;
+  progress?: number;
+}
+const { status, progress } = Astro.props;
+const showProgress = status === 'reading' && typeof progress === 'number';
+---
+
+<span class="inline-flex items-center gap-1.5 text-[13px] text-ink-faint">
+  <span
+    class:list={[
+      'inline-block rounded-full px-2 py-[1px] text-[12px] leading-[18px]',
+      status === 'finished'
+        ? 'bg-ink text-paper'
+        : status === 'reading'
+          ? 'border border-ink-faint text-ink'
+          : 'border border-paper-line text-ink-faint',
+    ]}
+  >
+    {STATUS_LABEL[status]}
+  </span>
+  {showProgress && <span class="tabular-nums">{progress}%</span>}
+</span>

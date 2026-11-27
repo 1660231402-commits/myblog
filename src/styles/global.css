@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- 设计 token：暖纸 · 全衬线（读书会气质） ---------- */
+:root {
+  --paper: #faf7f0;
+  --paper-soft: #f3ecdf;
+  --paper-line: #e3dac9;
+  --paper-glass: rgba(250, 247, 240, 0.88);
+  --ink: #241f1a;
+  --ink-soft: #5b5346;
+  --ink-faint: #928976;
+  --accent: #8c2f27;
+  --read-scale: 1;
+  color-scheme: light;
+}
+
+/* 更旧一点的纸 */
+[data-theme='sepia'] {
+  --paper: #f4ecdc;
+  --paper-soft: #ece1cd;
+  --paper-line: #dbcdb4;
+  --paper-glass: rgba(244, 236, 220, 0.9);
+  --ink: #2a231a;
+  --ink-soft: #5e5342;
+  --ink-faint: #8e8068;
+  --accent: #8c2f27;
+  color-scheme: light;
+}
+
+/* 夜读：暖黑，不用纯黑 */
+[data-theme='dark'] {
+  --paper: #171310;
+  --paper-soft: #201a15;
+  --paper-line: #332a21;
+  --paper-glass: rgba(23, 19, 16, 0.88);
+  --ink: #efe6d8;
+  --ink-soft: #b3a692;
+  --ink-faint: #7d7263;
+  --accent: #d08a7e;
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-size: calc(16px * var(--read-scale));
+  line-height: 1.85;
+  letter-spacing: 0.02em;
+  font-family:
+    'Songti SC', 'Source Han Serif SC', 'Noto Serif SC', 'Noto Serif CJK SC', 'SimSun', Georgia,
+    serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- 标题 ---------- */
+.title-xl {
+  font-size: clamp(1.9rem, 4.6vw, 2.75rem);
+  line-height: 1.32;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.title-lg {
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.26em;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.meta {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+}
+
+/* 站点名：字距拉开，像一本书的扉页 */
+.brand {
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+
+/* ---------- 阅读正文 ---------- */
+.prose-read {
+  max-width: 720px;
+  font-size: 1.0625rem;
+  line-height: 1.95;
+  color: var(--ink);
+  letter-spacing: 0.03em;
+}
+
+.prose-read > * + * {
+  margin-top: 1.05em;
+}
+
+/* 中文文学排版：首行缩进两字 */
+.prose-read p {
+  text-indent: 2em;
+  color: var(--ink);
+}
+
+.prose-read blockquote p,
+.prose-read li p {
+  text-indent: 0;
+}
+
+.prose-read h2 {
+  margin-top: 2.8em;
+  margin-bottom: 0.6em;
+  font-size: 1.3rem;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.prose-read h2::after {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 1px;
+  margin-top: 0.7em;
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+.prose-read h3 {
+  margin-top: 2em;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.prose-read strong {
+  font-weight: 700;
+  background: linear-gradient(transparent 64%, var(--paper-soft) 64%);
+}
+
+.prose-read blockquote {
+  margin: 1.9em 0;
+  padding: 0.2em 0 0.2em 1.1em;
+  border-left: 1px solid var(--accent);
+  color: var(--ink-soft);
+  text-indent: 0;
+}
+
+.prose-read ul,
+.prose-read ol {
+  padding-left: 1.4em;
+}
+
+.prose-read ul {
+  list-style: disc;
+}
+
+.prose-read ol {
+  list-style: decimal;
+}
+
+.prose-read li + li {
+  margin-top: 0.45em;
+}
+
+.prose-read code {
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 2px;
+  background: var(--paper-soft);
+}
+
+.prose-read pre {
+  overflow-x: auto;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--paper-line);
+  border-radius: 2px;
+  background: var(--paper-soft);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.prose-read pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.prose-read hr {
+  margin: 2.8em 0;
+  border: 0;
+  border-top: 1px solid var(--paper-line);
+}
+
+.prose-read img {
+  border-radius: 2px;
+}
+
+/* ---------- 卡片 ---------- */
+.card-link {
+  display: block;
+  transition: opacity 0.18s ease;
+}
+
+.card-link:hover {
+  opacity: 0.7;
+}
+
+.rule {
+  border-top: 1px solid var(--paper-line);
+}
+
+/* ---------- 移动端首屏第 4 条隐藏 ---------- */
+@media (max-width: 767px) {
+  .desktop-only-item {
+    display: none;
+  }
+}
+
+/* ---------- 移动端菜单按钮：汉堡 / 关闭 图标互换 ---------- */
+#nav-toggle [data-close-icon] {
+  display: none;
+}
+
+#nav-toggle[aria-expanded='true'] [data-menu-icon] {
+  display: none;
+}
+
+#nav-toggle[aria-expanded='true'] [data-close-icon] {
+  display: block;
+}
+
+/* ---------- 移动端排版微调 ---------- */
+@media (max-width: 767px) {
+  body {
+    line-height: 1.8;
+    letter-spacing: 0.01em;
+  }
+
+  .prose-read {
+    font-size: 1.02rem;
+    line-height: 1.95;
+  }
+
+  .prose-read > * + * {
+    margin-top: 0.95em;
+  }
+}

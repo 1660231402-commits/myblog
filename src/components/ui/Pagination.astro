@@ -1,0 +1,38 @@
+---
+/** 分页：用 /notes/2 这种路径形式，不用 ?page=2（利于收录） */
+interface Props {
+  current: number;
+  totalPages: number;
+  base: string;
+}
+const { current, totalPages, base } = Astro.props;
+const href = (p: number) => (p === 1 ? base : `${base}/${p}`);
+const hasPrev = current > 1;
+const hasNext = current < totalPages;
+---
+
+{
+  totalPages > 1 && (
+    <nav class="mt-12 flex items-center justify-between border-t border-paper-line pt-6 text-sm">
+      {hasPrev ? (
+        <a href={href(current - 1)} class="text-ink-soft transition-colors hover:text-ink">
+          ← 上一页
+        </a>
+      ) : (
+        <span class="text-ink-faint">← 上一页</span>
+      )}
+
+      <span class="meta tabular-nums">
+        {current} / {totalPages}
+      </span>
+
+      {hasNext ? (
+        <a href={href(current + 1)} class="text-ink-soft transition-colors hover:text-ink">
+          下一页 →
+        </a>
+      ) : (
+        <span class="text-ink-faint">下一页 →</span>
+      )}
+    </nav>
+  )
+}

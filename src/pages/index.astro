@@ -1,0 +1,55 @@
+---
+import Base from '@/layouts/Base.astro';
+import PinnedHero from '@/components/content/PinnedHero.astro';
+import ContentCard from '@/components/content/ContentCard.astro';
+import FeatureSlot from '@/components/widgets/FeatureSlot.astro';
+import Pet from '@/components/widgets/Pet.astro';
+import { getBooksBySlugs, getFeaturePost, getHomeData } from '@/lib/content';
+import { getSite } from '@/lib/site';
+
+const site = getSite();
+const { mainPin, timeline } = await getHomeData();
+
+// 渲染 4 条：第 4 条在移动端隐藏，满足「移动 3 条 / 桌面 4 条」
+const shown = timeline.slice(0, 4);
+
+const featurePost = await getFeaturePost(site.featureSlots.home);
+const featureBooks = featurePost
+  ? await getBooksBySlugs(featurePost.data.items.map((i) => i.book_slug))
+  : new Map();
+---
+
+<Base description={site.description}>
+  {mainPin && <PinnedHero item={mainPin} />}
+
+  {
+    shown.length > 0 && (
+      <section class="pt-1" aria-label="最近更新">
+        {shown.map((item, index) => (
+          <ContentCard item={item} hideOnMobile={index === 3} />
+        ))}
+      </section>
+    )
+  }
+
+  <div class="mt-8">
+    <a
+      href="/notes"
+      class="inline-flex items-center gap-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+    >
+      查看全部笔记
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M3 8h10M9 4l4 4-4 4"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+    </a>
+  </div>
+
+  {featurePost && <FeatureSlot post={featurePost} books={featureBooks} label="活动位" />}
+
+  {site.components.pet && <Pet />}
+</Base>

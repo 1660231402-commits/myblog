@@ -1,0 +1,81 @@
+---
+/**
+ * 阅读器控件：字号 3 档 + 顶部阅读进度条。
+ * 行距不给用户调，按端口预设（规则见 PRD 3.6 / B11）。
+ */
+---
+
+<div
+  data-progress
+  class="fixed left-0 top-0 z-50 h-[2px] w-0 bg-ink transition-[width] duration-75"
+  aria-hidden="true"
+>
+</div>
+
+<div
+  class="fixed bottom-6 right-5 z-30 hidden items-center gap-0.5 rounded-full border border-paper-line bg-paper-glass p-1 backdrop-blur md:flex"
+  role="group"
+  aria-label="阅读字号"
+>
+  <button
+    type="button"
+    data-font="down"
+    aria-label="缩小字号"
+    class="flex h-8 w-8 items-center justify-center rounded-full text-[12px] text-ink-soft transition-colors hover:text-ink"
+  >
+    A−
+  </button>
+  <span class="h-4 w-px bg-paper-line"></span>
+  <button
+    type="button"
+    data-font="up"
+    aria-label="放大字号"
+    class="flex h-8 w-8 items-center justify-center rounded-full text-[12px] text-ink-soft transition-colors hover:text-ink"
+  >
+    A+
+  </button>
+</div>
+
+<script>
+  const KEY = 'blog:font-scale';
+  const SCALES = [0.94, 1, 1.1];
+
+  function readIndex(): number {
+    try {
+      const raw = Number(localStorage.getItem(KEY));
+      return Number.isInteger(raw) && raw >= 0 && raw < SCALES.length ? raw : 1;
+    } catch {
+      return 1;
+    }
+  }
+
+  function applyIndex(index: number) {
+    const safe = Math.min(Math.max(index, 0), SCALES.length - 1);
+    document.documentElement.style.setProperty('--read-scale', String(SCALES[safe]));
+    try {
+      localStorage.setItem(KEY, String(safe));
+    } catch {
+      /* 忽略 */
+    }
+  }
+
+  document.querySelector('[data-font="down"]')?.addEventListener('click', () => {
+    applyIndex(readIndex() - 1);
+  });
+  document.querySelector('[data-font="up"]')?.addEventListener('click', () => {
+    applyIndex(readIndex() + 1);
+  });
+
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+  if (bar) {
+    const update = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - doc.clientHeight;
+      const ratio = max > 0 ? Math.min(doc.scrollTop / max, 1) : 0;
+      bar.style.width = `${(ratio * 100).toFixed(2)}%`;
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+  }
+</script>

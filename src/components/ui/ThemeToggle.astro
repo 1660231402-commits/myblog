@@ -1,0 +1,74 @@
+---
+/**
+ * 皮肤切换：light → sepia → dark 循环。
+ * 图标显隐交给 CSS（[data-theme]），保证刷新前后不闪。
+ */
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="切换阅读皮肤"
+  class="relative flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors hover:text-ink"
+>
+  <svg data-icon="light" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.5" />
+    <path
+      d="M10 2.2v1.6M10 16.2v1.6M2.2 10h1.6M16.2 10h1.6M4.6 4.6l1.1 1.1M14.3 14.3l1.1 1.1M15.4 4.6l-1.1 1.1M5.7 14.3l-1.1 1.1"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+    />
+  </svg>
+
+  <svg data-icon="sepia" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path
+      d="M3.5 4.2h13v11.6h-13z"
+      stroke="currentColor"
+      stroke-width="1.4"
+      stroke-linejoin="round"
+    />
+    <path d="M10 4.2v11.6" stroke="currentColor" stroke-width="1.2" />
+  </svg>
+
+  <svg data-icon="dark" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path
+      d="M16 12.4A7 7 0 0 1 7.6 4a7 7 0 1 0 8.4 8.4Z"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+    />
+  </svg>
+</button>
+
+<style>
+  [data-icon] {
+    position: absolute;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  :global(html:not([data-theme='sepia']):not([data-theme='dark']) [data-icon='light']),
+  :global(html[data-theme='sepia'] [data-icon='sepia']),
+  :global(html[data-theme='dark'] [data-icon='dark']) {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  const order = ['light', 'sepia', 'dark'] as const;
+
+  // 桌面导航与移动端抽屉各有一个实例，全部绑定
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.dataset.theme ?? 'light';
+      const idx = order.indexOf(current as (typeof order)[number]);
+      const next = order[(idx + 1) % order.length];
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('blog:theme', next);
+      } catch {
+        /* 忽略隐私模式写入失败 */
+      }
+    });
+  });
+</script>

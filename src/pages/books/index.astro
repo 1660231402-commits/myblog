@@ -1,0 +1,62 @@
+---
+import Base from '@/layouts/Base.astro';
+import BookCard from '@/components/content/BookCard.astro';
+import FeatureSlot from '@/components/widgets/FeatureSlot.astro';
+import { getBookEntries, getBooksBySlugs, getFeaturePost } from '@/lib/content';
+import { getSite } from '@/lib/site';
+
+const site = getSite();
+const books = await getBookEntries();
+
+const featured = books.filter((b) => b.data.isFeatured).slice(0, 6);
+const featuredIds = new Set(featured.map((b) => b.id));
+const rest = books.filter((b) => !featuredIds.has(b.id));
+
+const featurePost = await getFeaturePost(site.featureSlots.books);
+const featureBooks = featurePost
+  ? await getBooksBySlugs(featurePost.data.items.map((i) => i.book_slug))
+  : new Map();
+---
+
+<Base title="书库" description={`读过的 ${books.length} 本书，以及每一本留下的一篇笔记。`}>
+  <header class="py-10 md:py-14">
+    <p class="eyebrow">Library</p>
+    <h1 class="title-xl mt-3">书库</h1>
+    <p class="meta mt-4">共 {books.length} 本 · 每本一篇笔记</p>
+  </header>
+
+  {
+    featured.length > 0 && (
+      <section aria-label="推荐">
+        <div class="mb-4 flex items-center gap-3">
+          <span class="eyebrow">推荐</span>
+          <span class="meta">{featured.length} 本</span>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {featured.map((book) => (
+            <BookCard book={book} featured />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    rest.length > 0 && (
+      <section class="mt-14" aria-label="全部书籍">
+        <div class="rule mb-6 pt-6">
+          <span class="eyebrow">全部</span>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {rest.map((book) => (
+            <BookCard book={book} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {books.length === 0 && <p class="meta py-16">还没有书。去后台加一本。</p>}
+
+  {featurePost && <FeatureSlot post={featurePost} books={featureBooks} label="书单" />}
+</Base>

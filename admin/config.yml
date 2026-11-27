@@ -1,0 +1,242 @@
+# ==============================================================
+# Decap CMS 配置（后台 UI），写盘由 server/index.mjs 负责
+#
+# 登录边界：
+#   前台页面（/、/notes、/books、/posts、/search、RSS）—— 公开，零登录；
+#   后台 /admin/ —— 账号密码 + 会话（server/index.mjs 校验），未登录只看得到登录页；
+#   内容 API /api/v1 —— 同样要求会话，且只允许写 content/。
+#
+# backend 用 proxy：Decap 只负责界面，所有读写都打到同源的 /api/v1，
+# 因此不需要 GitHub、不需要 OAuth 中转、也不需要本地代理进程。
+#
+# name 是 proxy-local 而不是 proxy：admin/index.html 里用官方 proxy 派生了一个
+# 同名实现，只把 authenticate/restoreUser 改成"已登录"，好跳过 Decap 自带的登录页
+# （服务端已经在 /admin/ 做过账号密码校验了）。
+#
+# 注意：collection 里的 slug 只能是字符串（模板），
+# 「中文文件名」的开关是顶层 slug.encoding，写进 collection 会直接报
+# collections[0].slug must be string，整个后台变成配置错误页。
+# ==============================================================
+
+backend:
+  name: proxy-local
+  proxy_url: /api/v1
+  branch: main
+
+# 链接回本站用相对路径，本地和线上都对
+site_url: /
+display_url: /
+logo_url: /favicon.svg
+
+# 界面语言（decap-cms 自带 zh_Hans 语言包）
+locale: zh_Hans
+
+# 顶层 slug 设置：encoding 只能是 unicode / ascii。
+# 选 unicode，中文标题才能直接生成中文文件名，不会被清成空字符串。
+slug:
+  encoding: unicode
+  clean_accents: false
+
+# 无插图需求，这里只是满足 Decap 的必填项；真要用图片时才生效
+media_folder: public/uploads
+public_folder: /uploads
+
+publish_mode: simple
+
+collections:
+  # ------------------------------------------------------------
+  # 书籍笔记：一本书 = 一个文件 = 一篇笔记（1:1，不可拆分）
+  # ------------------------------------------------------------
+  - name: books
+    label: 书籍笔记
+    label_singular: 书籍笔记
+    description: 一本书只能有一条笔记。文件名即 URL，改名等于换链接。
+    folder: content/books
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · {{author}} · {{status}}'
+    sortable_fields: [publishedAt, title, rating]
+    view_filters:
+      - label: 只在读
+        field: status
+        pattern: reading
+      - label: 只看完
+        field: status
+        pattern: finished
+      - label: 置顶
+        field: isPinned
+        pattern: true
+    fields:
+      - { name: title, label: 书名, widget: string }
+      - { name: author, label: 作者, widget: string }
+      - name: category
+        label: 分类
+        widget: string
+        required: false
+        hint: 暂时不在前台展示，留给以后内容变多时做筛选
+      - name: rating
+        label: 评分（0–5）
+        widget: number
+        min: 0
+        max: 5
+        step: 0.5
+        value_type: float
+        required: false
+        hint: 留空则前台不显示评分
+      - name: status
+        label: 阅读状态
+        widget: select
+        default: reading
+        options:
+          - { label: 想读, value: want }
+          - { label: 在读, value: reading }
+          - { label: 读完, value: finished }
+          - { label: 弃读, value: dropped }
+      - name: progress
+        label: 阅读进度（%）
+        widget: number
+        min: 0
+        max: 100
+        step: 1
+        value_type: int
+        default: 0
+        required: false
+        hint: 只在「在读」时有意义；读完请填 100
+      - name: isPinned
+        label: 置顶
+        widget: boolean
+        default: false
+        hint: 首页主位只显示 1 条。内容少于 10 篇时只认 1 条，10–29 篇 2 条，30 篇以上 3 条
+      - name: isFeatured
+        label: 进书库推荐位
+        widget: boolean
+        default: false
+      - name: featuredOrder
+        label: 推荐排序
+        widget: number
+        value_type: int
+        required: false
+        hint: 数字小的排前面
+      - name: publishedAt
+        label: 发布时间
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        format: YYYY-MM-DD
+        hint: 前台只按这个时间排序。改旧笔记不要动它，否则旧文会跳到首页最前
+      - name: excerpt
+        label: 摘要
+        widget: text
+        pattern: ['^[\s\S]{0,140}$', '最多 140 字，卡片和搜索结果都用它']
+      - name: draft
+        label: 草稿
+        widget: boolean
+        default: false
+        hint: 勾上后只在本地开发环境可见，不进正式构建
+      - name: body
+        label: 正文
+        widget: markdown
+
+  # ------------------------------------------------------------
+  # 文章：跨书笔记 / 书单 / 年度总结
+  # ------------------------------------------------------------
+  - name: posts
+    label: 文章
+    label_singular: 文章
+    description: 不属于某一本书的内容放这里：跨书笔记、书单、年度总结。
+    folder: content/posts
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · {{type}}'
+    sortable_fields: [publishedAt, title]
+    fields:
+      - { name: title, label: 标题, widget: string }
+      - name: type
+        label: 类型
+        widget: select
+        default: cross
+        options:
+          - { label: 跨书笔记, value: cross }
+          - { label: 书单, value: booklist }
+          - { label: 年度总结, value: annual }
+      - name: relatedBooks
+        label: 关联的书
+        widget: list
+        required: false
+        hint: 填书文件名（不含 .md），用于正文底部内链
+        field: { name: slug, label: 书名文件, widget: string }
+      - name: items
+        label: 书单条目
+        widget: list
+        required: false
+        hint: 只在「书单」类型下填。每条 = 一本书 + 一句推荐语
+        fields:
+          - { name: book_slug, label: 书文件名, widget: string }
+          - { name: blurb, label: 推荐语, widget: text }
+      - name: isPinned
+        label: 置顶
+        widget: boolean
+        default: false
+      - name: publishedAt
+        label: 发布时间
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        format: YYYY-MM-DD
+      - name: excerpt
+        label: 摘要
+        widget: text
+        pattern: ['^[\s\S]{0,140}$', '最多 140 字，卡片和搜索结果都用它']
+      - name: draft
+        label: 草稿
+        widget: boolean
+        default: false
+      - name: body
+        label: 正文
+        widget: markdown
+
+  # ------------------------------------------------------------
+  # 站点设置：content/site.yml 一个文件
+  # format 必须显式写 yaml，否则 Decap 按 frontmatter 解析 .yml 会失败
+  # ------------------------------------------------------------
+  - name: settings
+    label: 站点设置
+    label_singular: 站点设置
+    description: 站名、皮肤、组件开关、活动位。
+    files:
+      - name: site
+        label: 站点设置
+        file: content/site.yml
+        format: yaml
+        fields:
+          - { name: title, label: 站点名, widget: string }
+          - { name: description, label: 站点描述, widget: string }
+          - { name: author, label: 作者署名, widget: string }
+          - name: defaultTheme
+            label: 默认皮肤
+            widget: select
+            default: light
+            options:
+              - { label: 明亮, value: light }
+              - { label: 米色, value: sepia }
+              - { label: 暗色, value: dark }
+          - name: components
+            label: 组件开关
+            widget: object
+            fields:
+              - { name: interaction, label: 互动组件, widget: boolean, default: true }
+              - { name: pet, label: 像素萌宠, widget: boolean, default: true }
+          - name: featureSlots
+            label: 活动位
+            widget: object
+            fields:
+              - { name: home, label: 首页活动位, widget: string, required: false, hint: 填文章文件名（不含 .md），留空则不渲染 }
+              - { name: books, label: 书库活动位, widget: string, required: false }
+          - { name: ogImage, label: 默认分享图, widget: string }
+          - { name: statsId, label: 统计站点 ID, widget: string, required: false, hint: Umami 站点 ID，留空不注入 }

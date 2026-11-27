@@ -1,0 +1,40 @@
+---
+import Base from '@/layouts/Base.astro';
+import ContentCard from '@/components/content/ContentCard.astro';
+import Pagination from '@/components/ui/Pagination.astro';
+import { getAllContent, paginate } from '@/lib/content';
+
+// 桌面两列 × 4 行 = 8 条，正好一屏；再多就翻页，不为了一屏把字号压到看不清
+const PER_PAGE = 8;
+
+export async function getStaticPaths() {
+  const perPage = 8;
+  const all = await getAllContent();
+  const totalPages = Math.max(1, Math.ceil(all.length / perPage));
+
+  return Array.from({ length: totalPages }, (_, i) => ({
+    params: { page: i === 0 ? undefined : String(i + 1) },
+  }));
+}
+
+const current = Astro.params.page ? Number(Astro.params.page) : 1;
+const all = await getAllContent();
+const result = paginate(all, current, PER_PAGE);
+
+const title = result.current > 1 ? `全部笔记 · 第 ${result.current} 页` : '全部笔记';
+---
+
+<Base title={title} description={`共 ${result.total} 篇读书笔记与文章，按发布时间倒序。`}>
+  <header class="py-8">
+    <p class="eyebrow">Archive</p>
+    <h1 class="title-xl mt-2.5">全部笔记</h1>
+    <p class="meta mt-3">共 {result.total} 篇 · 按发布时间倒序</p>
+  </header>
+
+  {/* 单列目录式条目：日期 / 标题+摘要 / 分类 三列对齐，一屏看完 */}
+  <section aria-label="笔记列表">
+    {result.items.map((item) => <ContentCard item={item} variant="compact" />)}
+  </section>
+
+  <Pagination current={result.current} totalPages={result.totalPages} base="/notes" />
+</Base>

@@ -1,0 +1,27 @@
+---
+/** 评分展示：极简数字，不用星星。无评分时整块不渲染（规则见 CLAUDE.md 7.8） */
+interface Props {
+  value?: number;
+  size?: 'sm' | 'md';
+  /** 紧凑列表里不需要重复的「/ 5」 */
+  showScale?: boolean;
+}
+const { value, size = 'sm', showScale = true } = Astro.props;
+const has = typeof value === 'number' && value > 0;
+const text = has ? (Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1)) : '';
+---
+
+{
+  has && (
+    <span
+      class:list={[
+        'inline-flex items-baseline gap-0.5 whitespace-nowrap tabular-nums',
+        size === 'md' ? 'text-base' : 'text-[13px]',
+      ]}
+      aria-label={`评分 ${text} 分，满分 5 分`}
+    >
+      <span class="font-semibold tracking-tight">{text}</span>
+      {showScale && <span class="text-ink-faint text-[0.78em]">/ 5</span>}
+    </span>
+  )
+}

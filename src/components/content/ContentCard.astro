@@ -1,0 +1,105 @@
+---
+import type { ContentItem } from '@/lib/content';
+import { formatDate } from '@/lib/format';
+import Rating from '@/components/ui/Rating.astro';
+import StatusBadge from '@/components/ui/StatusBadge.astro';
+
+interface Props {
+  item: ContentItem;
+  /**
+   * row：首页时间流用的舒展卡片（分类 / 标题 / 摘要两行 / 右侧评分）
+   * compact：列表页用的紧凑条目（一屏能装下全部），桌面端排两列
+   */
+  variant?: 'row' | 'compact';
+  /** 首页时间流最后一条在移动端隐藏，用于满足「移动 3 条 / 桌面 4 条」 */
+  hideOnMobile?: boolean;
+}
+
+const { item, variant = 'row', hideOnMobile = false } = Astro.props;
+const kindLabel = item.kind === 'book' ? '读书笔记' : item.subtitle;
+---
+
+{
+  variant === 'compact' ? (
+    <a
+      href={item.href}
+      class:list={[
+        'card-link rule grid min-w-0 gap-y-1 py-3 md:grid-cols-[86px_minmax(0,1fr)_auto] md:items-baseline md:gap-x-6 md:gap-y-0 md:py-3.5',
+        hideOnMobile && 'desktop-only-item',
+      ]}
+    >
+      {/* 第一列：日期，固定宽度，纵向对齐成一条线；移动端顺带显示分类 */}
+      <div class="meta flex items-baseline gap-2">
+        <span class="tabular-nums">{formatDate(item.publishedAt)}</span>
+        <span class="text-paper-line md:hidden">·</span>
+        <span class="md:hidden">{kindLabel}</span>
+      </div>
+
+      {/* 第二列：标题 + 摘要，占满剩余空间 */}
+      <div class="min-w-0 md:col-start-2">
+        <div class="flex min-w-0 items-baseline gap-2">
+          <h3 class="truncate text-[17px] font-semibold leading-snug tracking-tight">
+            {item.title}
+          </h3>
+          {item.pinRank && (
+            <span class="shrink-0 rounded-sm bg-ink px-1.5 py-[1px] text-[10px] font-medium leading-4 text-paper">
+              置顶
+            </span>
+          )}
+        </div>
+        <p class="mt-1 truncate text-[13px] leading-relaxed text-ink-faint">{item.excerpt}</p>
+      </div>
+
+      {/* 第三列：分类（+ 评分），桌面端右对齐成一列 */}
+      <div class="meta hidden items-baseline gap-2 whitespace-nowrap md:col-start-3 md:flex">
+        {typeof item.rating === 'number' && item.rating > 0 && (
+          <>
+            <Rating value={item.rating} showScale={false} />
+            <span class="text-paper-line">·</span>
+          </>
+        )}
+        <span>{kindLabel}</span>
+      </div>
+    </a>
+  ) : (
+    <a
+      href={item.href}
+      class:list={[
+        'card-link rule grid gap-3 py-6 md:grid-cols-[1fr_104px] md:gap-6 md:py-7',
+        hideOnMobile && 'desktop-only-item',
+      ]}
+    >
+      <div class="min-w-0">
+        <div class="mb-2 flex items-center gap-2.5">
+          <span class="eyebrow">{kindLabel}</span>
+          {item.pinRank && (
+            <span class="rounded-sm bg-ink px-1.5 py-[1px] text-[10px] font-medium leading-4 text-paper">
+              置顶
+            </span>
+          )}
+        </div>
+
+        <h3 class="text-[19px] font-semibold leading-snug tracking-tight md:text-[21px]">
+          {item.title}
+        </h3>
+
+        <p class="meta mt-1.5">
+          {item.subtitle}
+          <span class="mx-1.5 text-paper-line">·</span>
+          {formatDate(item.publishedAt)}
+        </p>
+
+        <p class="mt-2.5 line-clamp-2 text-[14px] leading-relaxed text-ink-soft">
+          {item.excerpt}
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 md:flex-col md:items-end md:justify-start md:gap-2 md:pt-6">
+        <Rating value={item.rating} />
+        {item.kind === 'book' && item.status && (
+          <StatusBadge status={item.status} progress={item.progress} />
+        )}
+      </div>
+    </a>
+  )
+}

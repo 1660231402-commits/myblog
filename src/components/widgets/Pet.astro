@@ -1,0 +1,123 @@
+---
+/**
+ * 马赛克萌宠：纯视觉动效，无养成逻辑（规则见 PRD 3.6）。
+ * 左下角常驻，可关闭并记忆；移动端默认收起为小图标。
+ */
+---
+
+<div
+  data-pet
+  data-hidden="false"
+  class="fixed bottom-6 left-5 z-30 select-none"
+  aria-hidden="true"
+>
+  <button
+    type="button"
+    data-pet-body
+    aria-label="摸摸这只像素猫"
+    class="group relative flex h-11 w-11 items-center justify-center rounded-xl border border-paper-line bg-paper-glass text-ink backdrop-blur transition-transform duration-150 hover:-translate-y-0.5"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+      <!-- 耳朵 -->
+      <rect x="4" y="4" width="3" height="3" fill="currentColor"></rect>
+      <rect x="17" y="4" width="3" height="3" fill="currentColor"></rect>
+      <!-- 头 -->
+      <rect x="4" y="7" width="16" height="12" fill="currentColor"></rect>
+      <!-- 眼睛（眨眼时高度变 1） -->
+      <rect data-eye x="8" y="11" width="2" height="3" fill="var(--paper)"></rect>
+      <rect data-eye x="14" y="11" width="2" height="3" fill="var(--paper)"></rect>
+      <!-- 鼻子 -->
+      <rect x="11" y="15" width="2" height="1" fill="var(--paper)"></rect>
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    data-pet-close
+    aria-label="隐藏萌宠"
+    class="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full border border-paper-line bg-paper text-[9px] leading-none text-ink-faint group-hover:flex"
+  >
+    ×
+  </button>
+</div>
+
+<style>
+  [data-pet-body] {
+    animation: pet-float 4.2s ease-in-out infinite;
+  }
+
+  [data-pet][data-bounce='true'] [data-pet-body] {
+    animation: pet-bounce 0.42s ease-out;
+  }
+
+  [data-pet][data-hidden='true'] {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    [data-pet] {
+      bottom: 1rem;
+      left: 1rem;
+      transform: scale(0.86);
+      transform-origin: bottom left;
+    }
+  }
+
+  @keyframes pet-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes pet-bounce {
+    0% {
+      transform: translateY(0) scale(1);
+    }
+    40% {
+      transform: translateY(-7px) scale(1.06);
+    }
+    70% {
+      transform: translateY(0) scale(0.97);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+    }
+  }
+</style>
+
+<script>
+  const KEY = 'blog:pet-hidden';
+  const el = document.querySelector<HTMLElement>('[data-pet]');
+  const body = el?.querySelector<HTMLButtonElement>('[data-pet-body]');
+  const close = el?.querySelector<HTMLButtonElement>('[data-pet-close]');
+
+  try {
+    if (localStorage.getItem(KEY) === '1') el?.setAttribute('data-hidden', 'true');
+  } catch {
+    /* 忽略 */
+  }
+
+  body?.addEventListener('click', () => {
+    if (!el) return;
+    el.setAttribute('data-bounce', 'true');
+    const eyes = el.querySelectorAll<SVGRectElement>('[data-eye]');
+    eyes.forEach((eye) => eye.setAttribute('height', '1'));
+    window.setTimeout(() => {
+      eyes.forEach((eye) => eye.setAttribute('height', '3'));
+      el.setAttribute('data-bounce', 'false');
+    }, 420);
+  });
+
+  close?.addEventListener('click', () => {
+    el?.setAttribute('data-hidden', 'true');
+    try {
+      localStorage.setItem(KEY, '1');
+    } catch {
+      /* 忽略 */
+    }
+  });
+</script>

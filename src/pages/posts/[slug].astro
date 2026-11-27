@@ -1,0 +1,103 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Article from '@/layouts/Article.astro';
+import Rating from '@/components/ui/Rating.astro';
+import { POST_TYPE_LABEL, getBooksBySlugs } from '@/lib/content';
+import { formatDateLong } from '@/lib/format';
+import { postJsonLd } from '@/lib/seo';
+import { getSite } from '@/lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', (e) => !import.meta.env.PROD || !e.data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const d = post.data;
+const { Content, headings } = await render(post);
+
+const site = getSite();
+const url = new URL(`/posts/${post.id}`, Astro.site ?? 'https://example.com').href;
+const jsonLd = postJsonLd({
+  url,
+  title: d.title,
+  description: d.excerpt,
+  publishedAt: d.publishedAt,
+  site,
+});
+
+const slugs = [...new Set([...d.items.map((i) => i.book_slug), ...d.relatedBooks])];
+const books = await getBooksBySlugs(slugs);
+
+const blurbItems =
+  d.type === 'booklist' ? d.items.filter((i) => books.has(i.book_slug)) : [];
+const relatedBooks =
+  d.type !== 'booklist' ? d.relatedBooks.filter((slug) => books.has(slug)) : [];
+---
+
+<Base title={d.title} description={d.excerpt} type="article" publishedAt={d.publishedAt}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <Article
+    eyebrow={POST_TYPE_LABEL[d.type]}
+    title={d.title}
+    meta={[formatDateLong(d.publishedAt)]}
+    headings={headings}
+    intro={d.excerpt}
+  >
+    <Content />
+  </Article>
+
+  {
+    blurbItems.length > 0 && (
+      <section class="mx-auto max-w-[720px] border-t border-paper-line py-10">
+        <p class="eyebrow mb-5">书单明细</p>
+        <ul class="space-y-6">
+          {blurbItems.map((item, index) => {
+            const book = books.get(item.book_slug)!;
+            return (
+              <li class="flex gap-4">
+                <span class="mt-1 w-5 shrink-0 text-[13px] tabular-nums text-ink-faint">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <a href={`/books/${book.id}`} class="card-link">
+                    <span class="text-[15px] font-semibold tracking-tight">{book.data.title}</span>
+                    <span class="meta ml-2">{book.data.author}</span>
+                  </a>
+                  <p class="mt-1.5 text-[14px] leading-relaxed text-ink-soft">{item.blurb}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    relatedBooks.length > 0 && (
+      <section class="mx-auto max-w-[720px] border-t border-paper-line py-10">
+        <p class="eyebrow mb-4">涉及的书</p>
+        <ul class="space-y-3">
+          {relatedBooks.map((slug) => {
+            const book = books.get(slug)!;
+            return (
+              <li>
+                <a href={`/books/${book.id}`} class="card-link flex items-baseline gap-3">
+                  <span class="text-[15px] font-medium">{book.data.title}</span>
+                  <span class="meta">{book.data.author}</span>
+                  <Rating value={book.data.rating} />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+</Base>

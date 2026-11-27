@@ -1,0 +1,32 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+/** 目录：仅当二级标题 ≥ 3 个时出现（规则见 PRD 3.6） */
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+const items = headings.filter((h) => h.depth === 2);
+---
+
+{
+  items.length >= 3 && (
+    <aside class="hidden xl:block">
+      <div class="sticky top-28">
+        <p class="eyebrow mb-3">目录</p>
+        <ul class="space-y-2 border-l border-paper-line pl-3.5">
+          {items.map((h) => (
+            <li>
+              <a
+                href={`#${h.slug}`}
+                class="block text-[13px] leading-snug text-ink-faint transition-colors hover:text-ink"
+              >
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  )
+}

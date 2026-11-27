@@ -1,0 +1,86 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Article from '@/layouts/Article.astro';
+import Rating from '@/components/ui/Rating.astro';
+import StatusBadge from '@/components/ui/StatusBadge.astro';
+import { getSameAuthorBooks } from '@/lib/content';
+import { formatDateLong } from '@/lib/format';
+import { bookJsonLd } from '@/lib/seo';
+import { getSite } from '@/lib/site';
+
+export async function getStaticPaths() {
+  const books = await getCollection('books', (e) => !import.meta.env.PROD || !e.data.draft);
+  return books.map((book) => ({
+    params: { slug: book.id },
+    props: { book },
+  }));
+}
+
+const { book } = Astro.props;
+const d = book.data;
+const { Content, headings } = await render(book);
+
+const site = getSite();
+const sameAuthor = await getSameAuthorBooks(d.author, book.id);
+
+const url = new URL(`/books/${book.id}`, Astro.site ?? 'https://example.com').href;
+const jsonLd = bookJsonLd({
+  url,
+  title: d.title,
+  author: d.author,
+  rating: d.rating,
+  publishedAt: d.publishedAt,
+  site,
+});
+---
+
+<Base title={d.title} description={d.excerpt} type="article" publishedAt={d.publishedAt}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <Article
+    eyebrow="读书笔记"
+    title={d.title}
+    meta={[d.author, formatDateLong(d.publishedAt)]}
+    headings={headings}
+    intro={d.excerpt}
+  >
+    <Fragment slot="meta">
+      <span>{d.author}</span>
+      <span class="mx-2 text-paper-line">·</span>
+      <span>{formatDateLong(d.publishedAt)}</span>
+      {
+        d.rating !== undefined && (
+          <>
+            <span class="mx-2 text-paper-line">·</span>
+            <span class="align-middle">
+              <Rating value={d.rating} />
+            </span>
+          </>
+        )
+      }
+      <span class="mx-2 text-paper-line">·</span>
+      <StatusBadge status={d.status} progress={d.progress} />
+    </Fragment>
+
+    <Content />
+  </Article>
+
+  {
+    sameAuthor.length > 0 && (
+      <section class="mx-auto max-w-[720px] border-t border-paper-line py-10">
+        <p class="eyebrow mb-4">同作者的其他书</p>
+        <ul class="space-y-3">
+          {sameAuthor.map((b) => (
+            <li>
+              <a href={`/books/${b.id}`} class="card-link flex items-baseline gap-3">
+                <span class="text-[15px] font-medium">{b.data.title}</span>
+                <span class="meta">{formatDateLong(b.data.publishedAt)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Base>

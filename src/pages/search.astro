@@ -1,0 +1,126 @@
+---
+import Base from '@/layouts/Base.astro';
+---
+
+<Base title="检索" description="按书名、作者或正文关键词检索站内笔记。">
+  <header class="py-10 md:py-14">
+    <p class="eyebrow">Search</p>
+    <h1 class="title-xl mt-3">检索</h1>
+    <p class="meta mt-4">支持书名、作者、正文关键词</p>
+  </header>
+
+  <div class="max-w-[720px]">
+    <label class="block">
+      <span class="sr-only">输入关键词</span>
+      <input
+        data-search-input
+        type="search"
+        placeholder="输入书名、作者或关键词…"
+        autocomplete="off"
+        class="w-full border-b border-paper-line bg-transparent pb-3 text-[18px] text-ink outline-none placeholder:text-ink-faint focus:border-ink"
+      />
+    </label>
+
+    <p data-search-status class="meta mt-4 h-5"></p>
+
+    <ul data-search-results class="mt-6 space-y-0"></ul>
+  </div>
+</Base>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+</style>
+
+<script>
+  type Entry = {
+    kind: 'book' | 'post';
+    href: string;
+    title: string;
+    subtitle: string;
+    excerpt: string;
+    date: string;
+    text: string;
+  };
+
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const list = document.querySelector<HTMLUListElement>('[data-search-results]');
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
+
+  let index: Entry[] = [];
+  let ready = false;
+
+  async function load() {
+    try {
+      const res = await fetch('/search-index.json');
+      index = (await res.json()) as Entry[];
+      ready = true;
+      const q = new URLSearchParams(location.search).get('q') ?? '';
+      if (q && input) {
+        input.value = q;
+        render(q);
+      }
+    } catch {
+      if (status) status.textContent = '检索索引加载失败，请刷新重试。';
+    }
+  }
+
+  function escapeHtml(s: string) {
+    return s.replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c
+    );
+  }
+
+  function render(query: string) {
+    if (!list || !status) return;
+    const q = query.trim().toLowerCase();
+
+    if (!q) {
+      list.innerHTML = '';
+      status.textContent = ready ? `共 ${index.length} 条可检索内容` : '索引加载中…';
+      return;
+    }
+
+    const terms = q.split(/\s+/).filter(Boolean);
+    const hits = index.filter((e) => {
+      const hay = e.text.toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+
+    status.textContent = hits.length ? `找到 ${hits.length} 条` : '没有找到相关内容';
+
+    list.innerHTML = hits
+      .slice(0, 30)
+      .map(
+        (e) => `
+        <li class="rule py-5">
+          <a href="${e.href}" class="block transition-opacity hover:opacity-70">
+            <div class="mb-1.5 text-[11px] uppercase tracking-[0.14em] text-ink-faint">
+              ${e.kind === 'book' ? '读书笔记' : '文章'}
+            </div>
+            <div class="text-[17px] font-semibold leading-snug tracking-tight">${escapeHtml(e.title)}</div>
+            <div class="mt-1 text-[13px] text-ink-faint">${escapeHtml(e.subtitle)} · ${e.date}</div>
+            <p class="mt-2 line-clamp-2 text-[14px] leading-relaxed text-ink-soft">${escapeHtml(e.excerpt)}</p>
+          </a>
+        </li>`
+      )
+      .join('');
+  }
+
+  let timer: number | undefined;
+  input?.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => render(input.value), 120);
+  });
+
+  load();
+</script>

@@ -1,0 +1,23 @@
+# 站点配置（改完保存，服务端会自动重新构建前台）
+title: 读书笔记
+description: 一个人读过的书，和一些不太客气的想法
+author: 唐逍鑫
+
+# 默认皮肤：light（暖纸）/ sepia（更旧一点的纸）/ dark（夜读）
+defaultTheme: light
+
+# 组件开关
+components:
+  interaction: true
+  pet: true
+
+# 活动位：填写 posts 的文件名（不含扩展名），留空则不渲染该区块
+featureSlots:
+  home: 2026-reading-list
+  books: ""
+
+# 默认分享图
+ogImage: /og-default.png
+
+# 第三方统计（Umami 站点 ID，留空则不注入脚本）
+statsId: ""

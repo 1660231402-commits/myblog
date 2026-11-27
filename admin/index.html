@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <title>后台 · 读书笔记</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #faf7f0;
+        color: #241f1a;
+        font-family: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+      }
+      #boot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        color: #928976;
+      }
+      #boot.failed {
+        color: #8c2f27;
+        white-space: pre-line;
+        text-align: center;
+        line-height: 1.9;
+      }
+      /* 退出入口：Decap 是全屏界面，用一个不抢眼的小角标 */
+      #logout {
+        position: fixed;
+        left: 12px;
+        bottom: 10px;
+        z-index: 9999;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        color: #928976;
+        text-decoration: none;
+        background: rgba(250, 247, 240, 0.9);
+        border: 1px solid #e3dac9;
+        border-radius: 2px;
+        padding: 3px 7px;
+        opacity: 0.35;
+        transition: opacity 0.15s ease;
+      }
+      #logout:hover {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot">正在打开后台…</div>
+    <a id="logout" href="/admin/logout" rel="nofollow">退出</a>
+
+    <script>
+      /**
+       * 后台入口。
+       *
+       * 登录已经由 server/index.mjs 在服务端做完了：没有会话根本拿不到这个页面。
+       * 所以 Decap 自带的那个"登录"页在这里是多余的，必须跳过。
+       *
+       * 做法：注册一个 proxy 的本地版本（proxy-local），复用官方 proxy 的全部实现，
+       * 只把 authenticate / restoreUser 改成直接返回已登录用户 —— Decap 启动时
+       * 一问"我是谁"，立刻得到答案，就不会再渲染登录页，直接进内容列表。
+       *
+       * 手动初始化是必须的：Decap 加载完会自动 init，那样就来不及注册后端了。
+       */
+      window.CMS_MANUAL_INIT = true;
+    </script>
+
+    <script>
+      (function () {
+        var boot = document.getElementById('boot');
+        var sources = ['/admin/decap-cms.js', 'https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js'];
+
+        // 服务端已经验过身份，这里只是一个给 UI 用的名义用户
+        var USER = { name: 'admin', login: 'admin', email: '' };
+        var BACKEND_NAME = 'proxy-local';
+
+        function start() {
+          var CMS = window.CMS;
+
+          try {
+            var base = CMS.getBackend && CMS.getBackend('proxy');
+
+            if (base) {
+              // 构造函数：拿到官方 proxy 实例，其余方法全部转发过去
+              var LocalBackend = function (config, options) {
+                var inner = base.init(config, options);
+                return new Proxy(this, {
+                  get: function (target, prop) {
+                    if (prop in target) return target[prop];
+                    var value = inner[prop];
+                    return typeof value === 'function' ? value.bind(inner) : value;
+                  },
+                });
+              };
+
+              // 这四个方法不转发：身份由服务端 cookie 决定，UI 直接当作已登录
+              LocalBackend.prototype.authenticate = function () {
+                return Promise.resolve(USER);
+              };
+              LocalBackend.prototype.restoreUser = function () {
+                return Promise.resolve(USER);
+              };
+              LocalBackend.prototype.authComponent = function () {
+                return null;
+              };
+              LocalBackend.prototype.logout = function () {
+                window.location.href = '/admin/logout';
+                return Promise.resolve();
+              };
+
+              CMS.registerBackend(BACKEND_NAME, LocalBackend);
+
+              // Decap 用 localStorage 记住"上次是哪个后端登录的"，对不上会退回登录页
+              try {
+                localStorage.setItem(
+                  'decap-cms-user',
+                  JSON.stringify({ ...USER, backendName: BACKEND_NAME })
+                );
+              } catch (e) {}
+            }
+          } catch (e) {
+            console.warn('跳过 Decap 登录页失败，回退到默认登录页', e);
+          }
+
+          try {
+            CMS.init();
+            waitForCms();
+          } catch (e) {
+            boot.className = 'failed';
+            boot.textContent = '后台初始化失败。\n' + (e && e.message ? e.message : e);
+          }
+        }
+
+        // Decap 挂到自己创建的 #nc-root 上，等它真的画出内容再撤掉"正在打开后台"
+        function waitForCms() {
+          var tries = 0;
+          var timer = setInterval(function () {
+            var root = document.getElementById('nc-root');
+            tries += 1;
+            if ((root && root.childElementCount > 0) || tries > 40) {
+              clearInterval(timer);
+              boot.style.display = 'none';
+            }
+          }, 100);
+        }
+
+        function load(index) {
+          if (index >= sources.length) {
+            boot.className = 'failed';
+            boot.textContent = '后台脚本没能加载。\n请确认 admin/decap-cms.js 存在，或检查网络后刷新。';
+            return;
+          }
+          var script = document.createElement('script');
+          script.src = sources[index];
+          script.onload = start;
+          script.onerror = function () {
+            load(index + 1);
+          };
+          document.body.appendChild(script);
+        }
+
+        load(0);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Rating from '@/components/ui/Rating.astro';
+import StatusBadge from '@/components/ui/StatusBadge.astro';
+
+/** 书库网格卡片：以书名 + 观点为核心，不依赖配图 */
+interface Props {
+  book: CollectionEntry<'books'>;
+  featured?: boolean;
+}
+
+const { book, featured = false } = Astro.props;
+const d = book.data;
+---
+
+<a
+  href={`/books/${book.id}`}
+  class="card-link flex h-full flex-col justify-between rounded-card border border-paper-line bg-paper p-5 transition-colors hover:border-ink-faint"
+>
+  <div>
+    <div class="mb-2 flex h-3 items-center gap-2">
+      {
+        featured ? (
+          <span class="rounded-sm bg-ink px-1.5 py-[1px] text-[10px] font-medium leading-4 text-paper">
+            推荐
+          </span>
+        ) : (
+          d.category && <span class="eyebrow">{d.category}</span>
+        )
+      }
+    </div>
+
+    <h3 class="text-[17px] font-semibold leading-snug tracking-tight">{d.title}</h3>
+    <p class="meta mt-1">{d.author}</p>
+    <p class="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink-soft">{d.excerpt}</p>
+  </div>
+
+  <div class="mt-5 flex items-center justify-between">
+    <Rating value={d.rating} />
+    <StatusBadge status={d.status} progress={d.progress} />
+  </div>
+</a>

@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.astro/
+
+# logs
+*.log
+npm-debug.log*
+
+# env
+.env
+.env.*
+!.env.example
+
+# editor / os
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# pagefind（构建产物）
+pagefind/
+
+# 后台删除的内容进这里，不进 Git
+content/.trash/
+
+# 后台账号密码（scrypt 哈希 + 会话密钥），不进 Git
+server/auth.json
+
+# 本地工作记录（含后台密码等私密信息），不进公开仓库
+.workbuddy/
+
+# 重新构建时的临时产物目录
+dist-next/
+dist-old/

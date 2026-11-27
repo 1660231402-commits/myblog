@@ -1,0 +1,42 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Toc from '@/components/content/Toc.astro';
+import ReaderControls from '@/components/widgets/ReaderControls.astro';
+
+/** 阅读页骨架：限宽 720 + 侧边目录 + 阅读控件 */
+interface Props {
+  eyebrow: string;
+  title: string;
+  meta: string[];
+  headings?: MarkdownHeading[];
+  intro?: string;
+}
+
+const { eyebrow, title, meta, headings = [], intro } = Astro.props;
+---
+
+<article class="py-10 md:py-16">
+  <header class="max-w-[720px]">
+    <p class="eyebrow">{eyebrow}</p>
+    <h1 class="title-xl mt-3">{title}</h1>
+    <p class="meta mt-4">
+      <slot name="meta">{meta.join(' · ')}</slot>
+    </p>
+    {
+      intro && (
+        <p class="mt-6 border-l-2 border-paper-line pl-4 text-[15px] leading-[1.8] text-ink-soft">
+          {intro}
+        </p>
+      )
+    }
+  </header>
+
+  <div class="mt-10 grid gap-12 xl:grid-cols-[minmax(0,720px)_200px] xl:gap-16">
+    <div class="prose-read">
+      <slot />
+    </div>
+    <Toc headings={headings} />
+  </div>
+</article>
+
+<ReaderControls />

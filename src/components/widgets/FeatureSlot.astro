@@ -1,0 +1,55 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { POST_TYPE_LABEL } from '@/lib/content';
+import { formatDate } from '@/lib/format';
+
+/**
+ * 活动位：承载跨书笔记 / 书单 / 年度总结。
+ * 无内容时由调用方决定不渲染整块（不留空框，规则见 CLAUDE.md 7.10）。
+ */
+interface Props {
+  post: CollectionEntry<'posts'>;
+  books: Map<string, CollectionEntry<'books'>>;
+  label?: string;
+}
+
+const { post, books, label = '专题' } = Astro.props;
+const d = post.data;
+const items = d.type === 'booklist' ? d.items.filter((i) => books.has(i.book_slug)) : [];
+---
+
+<section class="rule mt-16 pt-8 md:mt-20">
+  <div class="mb-5 flex items-center gap-3">
+    <span class="eyebrow">{label}</span>
+    <span class="meta">{POST_TYPE_LABEL[d.type]}</span>
+  </div>
+
+  <a href={`/posts/${post.id}`} class="card-link block">
+    <h2 class="title-lg max-w-[720px]">{d.title}</h2>
+    <p class="meta mt-2">{formatDate(d.publishedAt)}</p>
+    <p class="mt-3 max-w-[640px] text-[14px] leading-relaxed text-ink-soft">
+      {d.excerpt}
+    </p>
+  </a>
+
+  {items.length > 0 && (
+    <ul class="mt-7 grid gap-4 md:grid-cols-3">
+      {items.map((item) => {
+        const book = books.get(item.book_slug)!;
+        return (
+          <li class="rounded-card border border-paper-line bg-paper-soft p-4">
+            <a href={`/books/${book.id}`} class="card-link">
+              <p class="text-[15px] font-semibold leading-snug tracking-tight">
+                {book.data.title}
+              </p>
+              <p class="meta mt-1">{book.data.author}</p>
+            </a>
+            <p class="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink-soft">
+              {item.blurb}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>
